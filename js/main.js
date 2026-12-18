@@ -536,6 +536,7 @@ const aoBtn = $('aoBtn');
 const resetBtn = $('resetBtn');
 const coatSelect = $('coat');
 const lightSelect = $('light');
+const climateSelect = $('climate');
 const furInput = $('fur');
 const horseSelect = $('horse');
 
@@ -575,7 +576,18 @@ resetBtn.addEventListener('click', () => {
 });
 
 coatSelect.addEventListener('change', () => sculpt.setCoat(coatSelect.value));
-lightSelect.addEventListener('change', () => applyPreset(lightSelect.value));
+lightSelect.addEventListener('change', () => { applyPreset(lightSelect.value); applyClimate(); });
+
+/* climate: cold = cooler ambient light, frosted ground, shrunken scrotum */
+function applyClimate() {
+  const cold = climateSelect.value === 'cold';
+  hemi.color.set(cold ? 0xdfe9f5 : 0xffe2b8);
+  const p = PRESETS[lightSelect.value] || PRESETS.golden;
+  groundMat.color.set(p.groundCol || 0xffffff);
+  if (cold) groundMat.color.lerp(new THREE.Color(0xdfe7ee), 0.55);
+  if (sculpt.setClimate) sculpt.setClimate(cold);
+}
+climateSelect.addEventListener('change', applyClimate);
 furInput.addEventListener('input', () => {
   sculpt.mesh.material.bumpScale = parseFloat(furInput.value);
 });
@@ -656,6 +668,7 @@ window.addEventListener('resize', () => {
 /* ==================================================================== */
 
 applyPreset('golden');
+applyClimate();
 sculpt.setGait(state.gait);
 updateCamera();
 

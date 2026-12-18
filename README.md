@@ -13,7 +13,9 @@ horses:
    parameter sets, a procedural hair-stroke coat texture with bump relief, mane
    spikes and loose tail strands.
 
-Switch between them with the menu's **Horse** select.
+Switch between them with the menu's **Horse** select. Main ships the original
+lightweight (~3k tri) procedural sculpt; denser / hyper-realistic anatomical
+variants (~50k tri) live on the `high-poly-sculpt` branch.
 
 ## Run it
 
