@@ -71,13 +71,30 @@
       color: #5a3c1e; font-size: 16px; text-align: center; padding: 20px;
     }
     #nogl[hidden] { display: none; }
+
+    #loading {
+      position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      padding: 10px 18px; border-radius: 999px;
+      background: rgba(46, 30, 14, 0.62);
+      border: 1px solid rgba(255, 235, 200, 0.25);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      color: #ffe9c9; font-size: 13px; letter-spacing: 0.06em;
+      pointer-events: none;
+    }
+    #loading[hidden] { display: none; }
   </style>
   <script type="importmap">
-    { "imports": { "three": "./js/three.module.min.js" } }
+    {
+      "imports": {
+        "three": "./js/three.module.min.js",
+        "three/addons/": "./js/addons/"
+      }
+    }
   </script>
 </head>
 <body>
   <canvas id="scene"></canvas>
+  <div id="loading">Loading horse…</div>
 
   <aside id="menu" class="open">
     <div class="mhead">
@@ -87,6 +104,12 @@
       </div>
       <button id="menuToggle" title="Collapse menu">✕</button>
     </div>
+
+    <h2>Horse</h2>
+    <select id="horse">
+      <option value="scanned" selected>Scanned (CC BY)</option>
+      <option value="sculpt">Procedural sculpt</option>
+    </select>
 
     <h2>Gait</h2>
     <div class="seg" id="gaitSeg">
@@ -115,7 +138,7 @@
     <select id="light">
       <option value="golden" selected>Golden hour</option>
       <option value="noon">Midday</option>
-      <option value="dusk">Dusk</option>
+      <option value="neon">Neon night</option>
     </select>
 
     <h2>Fur relief</h2>
@@ -129,9 +152,11 @@
       <button id="orbitBtn" class="on">Auto-orbit</button>
       <button id="dustBtn" class="on">Dust</button>
       <button id="resetBtn">Reset view</button>
+      <button id="aoBtn" class="on" title="Ambient occlusion">AO</button>
     </div>
 
-    <p class="credit">Horse sculpted, rigged &amp; animated procedurally — no external assets. three.js r160.</p>
+    <p class="credit">Horse: "Bay Horse" by vinish.dev (CC BY 4.0). Sky &amp; ground: Poly Haven (CC0).<br>
+    Sculpt, rig &amp; gaits procedural — no other external assets.</p>
   </aside>
   <button id="menuOpen" hidden title="Open menu">☰</button>
 

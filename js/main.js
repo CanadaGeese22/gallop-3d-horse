@@ -1,5 +1,14 @@
 import * as THREE from 'three';
 import { buildHorse } from './horseAsset.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 
 /* ==================================================================== */
 /*  Renderer / scene / camera                                           */
@@ -22,6 +31,9 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 
 const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf3d9ae); // placeholder until the HDRI loads
+scene.fog = new THREE.Fog(0xf3d9ae, 26, 95);
+
 const camera = new THREE.PerspectiveCamera(
   42, window.innerWidth / window.innerHeight, 0.1, 400
 );
@@ -30,61 +42,10 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const frac = (x) => x - Math.floor(x);
 
 /* ==================================================================== */
-/*  Sky dome + time-of-day presets                                      */
-/* ==================================================================== */
-
-const skyMat = new THREE.ShaderMaterial({
-  side: THREE.BackSide,
-  depthWrite: false,
-  uniforms: {
-    top:     { value: new THREE.Color(0x86aecf) },
-    horizon: { value: new THREE.Color(0xf3d9ae) },
-    sunDir:  { value: new THREE.Vector3(0, 1, 0) },
-    sunCol:  { value: new THREE.Color(0xffc07a) },
-  },
-  vertexShader: /* glsl */`
-    varying vec3 vDir;
-    void main() {
-      vDir = normalize(position);
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }`,
-  fragmentShader: /* glsl */`
-    varying vec3 vDir;
-    uniform vec3 top, horizon, sunCol, sunDir;
-    void main() {
-      float h = vDir.y;
-      vec3 c = mix(horizon, top, pow(smoothstep(0.0, 0.45, h), 0.75));
-      c = mix(c, horizon * 0.92, smoothstep(0.0, -0.25, h));
-      float d = max(dot(vDir, sunDir), 0.0);
-      c += sunCol * (pow(d, 90.0) * 1.1 + pow(d, 10.0) * 0.16);
-      gl_FragColor = vec4(c, 1.0);
-    }`,
-});
-scene.add(new THREE.Mesh(new THREE.SphereGeometry(150, 32, 16), skyMat));
-
-const LIGHT_PRESETS = {
-  golden: {
-    sunPos: [-9, 7, -5], sunCol: 0xffd7a3, sunInt: 2.4,
-    hemiInt: 0.45, fillInt: 0.35, exposure: 1.05,
-    top: 0x86aecf, horizon: 0xf3d9ae, glow: 0xffc07a,
-  },
-  noon: {
-    sunPos: [4, 12, 3], sunCol: 0xfff2e0, sunInt: 3.0,
-    hemiInt: 0.7, fillInt: 0.25, exposure: 1.0,
-    top: 0x74a8d8, horizon: 0xdfe9ee, glow: 0xfff4dc,
-  },
-  dusk: {
-    sunPos: [-10, 2.5, -4], sunCol: 0xff9a5e, sunInt: 2.0,
-    hemiInt: 0.35, fillInt: 0.3, exposure: 1.1,
-    top: 0x4a5a8a, horizon: 0xe89a62, glow: 0xff8a4a,
-  },
-};
-
-/* ==================================================================== */
 /*  Lights                                                              */
 /* ==================================================================== */
 
-const hemi = new THREE.HemisphereLight(0xffe2b8, 0x8f7350, 0.45);
+const hemi = new THREE.HemisphereLight(0xffe2b8, 0x8f7350, 0.4);
 scene.add(hemi);
 
 const sun = new THREE.DirectionalLight(0xffd7a3, 2.4);
@@ -99,99 +60,108 @@ sun.shadow.camera.far = 40;
 sun.shadow.bias = -0.0004;
 scene.add(sun);
 
-const fill = new THREE.DirectionalLight(0xa8c0d8, 0.35);
+const fill = new THREE.DirectionalLight(0xa8c0d8, 0.3);
 fill.position.set(7, 4, 6);
 scene.add(fill);
 
-scene.fog = new THREE.Fog(0xf3d9ae, 26, 95);
+/* ==================================================================== */
+/*  Time-of-day presets: real HDRIs (Poly Haven, CC0) as sky + IBL      */
+/* ==================================================================== */
 
-function applyLight(name) {
-  const p = LIGHT_PRESETS[name] || LIGHT_PRESETS.golden;
+const HDRIS = {
+  golden: 'assets/hdris/grasslands_sunset.hdr',
+  noon: 'assets/hdris/kloofendal_noon.hdr',
+  neon: 'assets/hdris/urban_alley.hdr',
+};
+
+const PRESETS = {
+  golden: {
+    hdri: 'golden',
+    sunPos: [-7, 3, -5], sunCol: 0xffb877, sunInt: 2.2,
+    hemiInt: 0.35, fillInt: 0.25, exposure: 1.0,
+    fog: 0xd9a06a, bloom: 0.12, wet: false, groundCol: 0xffffff,
+    fillColor: 0xa8c0d8,
+  },
+  noon: {
+    hdri: 'noon',
+    sunPos: [5, 10, 3], sunCol: 0xfff2e0, sunInt: 3.0,
+    hemiInt: 0.6, fillInt: 0.25, exposure: 1.0,
+    fog: 0xcfd8de, bloom: 0.1, wet: false, groundCol: 0xffffff,
+    fillColor: 0xa8c0d8,
+  },
+  neon: {
+    hdri: 'neon',
+    sunPos: [4, 6, -3], sunCol: 0xbfd4ff, sunInt: 0.55,
+    hemiInt: 0.1, fillInt: 0.35, exposure: 1.15,
+    fog: 0x14101c, fogFar: 60, bloom: 0.6, wet: true,
+    groundCol: 0x4a4a4a,
+    fillColor: 0xff77aa,
+  },
+};
+
+const rgbe = new RGBELoader();
+const pmrem = new THREE.PMREMGenerator(renderer);
+const hdriCache = {};
+
+function applyPreset(name) {
+  const p = PRESETS[name] || PRESETS.golden;
+  const url = HDRIS[p.hdri];
+  const finish = (tex) => {
+    if (!hdriCache[p.hdri]) {
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      hdriCache[p.hdri] = { tex, env: pmrem.fromEquirectangular(tex).texture };
+    }
+    scene.background = hdriCache[p.hdri].tex;
+    scene.environment = hdriCache[p.hdri].env;
+  };
+  if (hdriCache[p.hdri]) finish(hdriCache[p.hdri].tex);
+  else rgbe.load(url, finish);
+
   sun.position.set(...p.sunPos);
   sun.color.set(p.sunCol);
   sun.intensity = p.sunInt;
   hemi.intensity = p.hemiInt;
+  fill.color.set(p.fillColor);
   fill.intensity = p.fillInt;
   renderer.toneMappingExposure = p.exposure;
-  skyMat.uniforms.top.value.set(p.top);
-  skyMat.uniforms.horizon.value.set(p.horizon);
-  skyMat.uniforms.sunCol.value.set(p.glow);
-  skyMat.uniforms.sunDir.value.set(...p.sunPos).normalize();
-  scene.fog.color.set(p.horizon);
-}
-applyLight('golden');
-
-/* ==================================================================== */
-/*  Environment map (warm sky + ground bounce + sun, for PBR reflections) */
-/* ==================================================================== */
-
-{
-  const envScene = new THREE.Scene();
-  const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    uniforms: {
-      sky:    { value: new THREE.Color(0xbdd7ee) },
-      ground: { value: new THREE.Color(0xb59a72) },
-      sunDir: { value: new THREE.Vector3(-0.6, 0.45, -0.4).normalize() },
-      sunCol: { value: new THREE.Color(0xffd9a0).multiplyScalar(6) },
-    },
-    vertexShader: /* glsl */`
-      varying vec3 vDir;
-      void main() {
-        vDir = normalize(position);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }`,
-    fragmentShader: /* glsl */`
-      varying vec3 vDir;
-      uniform vec3 sky, ground, sunCol, sunDir;
-      void main() {
-        vec3 c = mix(ground, sky, smoothstep(-0.15, 0.35, vDir.y));
-        c += sunCol * pow(max(dot(vDir, sunDir), 0.0), 24.0);
-        gl_FragColor = vec4(c, 1.0);
-      }`,
-  });
-  envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), mat));
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(envScene, 0.02).texture;
-  pmrem.dispose();
+  scene.fog.color.set(p.fog);
+  scene.fog.far = p.fogFar || 95;
+  groundMat.color.set(p.groundCol || 0xffffff);
+  if (bloom) bloom.strength = p.bloom;
+  // wet-looking ground for the neon preset
+  groundMat.roughness = p.wet ? 0.32 : 1.0;
+  groundMat.envMapIntensity = p.wet ? 1.8 : 0.6;
 }
 
 /* ==================================================================== */
-/*  Ground (scrolling dirt) + scattered rocks & grass                   */
+/*  Ground: real PBR dirt (Poly Haven CC0) + scattered rocks & grass    */
 /* ==================================================================== */
 
-function makeGroundTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d');
-  g.fillStyle = '#c8a878';
-  g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 1400; i++) {
-    const shade = 0.82 + Math.random() * 0.36;
-    const r = Math.round(200 * shade), gg = Math.round(168 * shade), b = Math.round(120 * shade);
-    g.fillStyle = `rgba(${r},${gg},${b},${0.25 + Math.random() * 0.4})`;
-    const s = 1 + Math.random() * 3;
-    g.fillRect(Math.random() * 256, Math.random() * 256, s, s);
-  }
-  g.globalAlpha = 0.08;
-  for (let i = 0; i < 26; i++) {
-    g.fillStyle = Math.random() > 0.5 ? '#8a6f4a' : '#e0c294';
-    g.fillRect(0, Math.random() * 256, 256, 1 + Math.random() * 2);
-  }
-  g.globalAlpha = 1;
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(60, 60);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  return tex;
+const texLoader = new THREE.TextureLoader();
+function loadTex(url, srgb) {
+  return texLoader.load(url, undefined, undefined, undefined);
+}
+const dirtDiff = loadTex('assets/ground/dirt_diff_2k.jpg', true);
+dirtDiff.colorSpace = THREE.SRGBColorSpace;
+const dirtNor = loadTex('assets/ground/dirt_nor_gl_2k.jpg');
+const dirtRough = loadTex('assets/ground/dirt_rough_2k.jpg');
+for (const t of [dirtDiff, dirtNor, dirtRough]) {
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(75, 75);
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
 }
 
-const groundTex = makeGroundTexture();
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(300, 300),
-  new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1, metalness: 0 })
-);
+const groundMat = new THREE.MeshStandardMaterial({
+  map: dirtDiff,
+  normalMap: dirtNor,
+  roughnessMap: dirtRough,
+  roughness: 1.0,
+  metalness: 0,
+  envMapIntensity: 0.6,
+});
+groundMat.normalScale.set(0.7, 0.7);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), groundMat);
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
@@ -311,21 +281,107 @@ function updateDust(dt) {
 }
 
 /* ==================================================================== */
-/*  The horse: sculpted + rigged in js/horseAsset.js                    */
+/*  Horses: scanned GLB (default) + procedural sculpt (menu toggle)     */
 /* ==================================================================== */
 
-const state = { speed: 1, paused: false, gait: 'Gallop', dust: true };
-const horse = buildHorse();
-scene.add(horse.root);
+const state = {
+  speed: 1, paused: false,
+  gait: 'gallop',          // internal key: walk|trot|tolt|gallop
+  dust: true,
+  horse: 'scanned',         // scanned | sculpt
+};
+
+// procedural sculpt
+const sculpt = buildHorse();
+sculpt.root.visible = false;
+scene.add(sculpt.root);
+
+// scanned horse
+let scanned = null;
+let mixer = null;
+let clipFor = {};   // gait key -> AnimationClip
+let scanHoofBones = [];
+let scanAction = null;
+const SCAN_RATE = { walk: 1, trot: 1, tolt: 1.75, gallop: 1 }; // tolt = walk cadence sped up
+let scanRate = 1;
+
+function clipNamed(list, re) {
+  return list.find((c) => re.test(c.name)) || null;
+}
+
+function applyScannedGait(name) {
+  if (!mixer) return;
+  const key = normGait(name);
+  const clip = clipFor[key];
+  scanRate = SCAN_RATE[key] || 1;
+  if (clip) {
+    const next = mixer.clipAction(clip).reset();
+    next.setLoop(THREE.LoopRepeat);
+    next.play();
+    if (scanAction) scanAction.crossFadeTo(next, 0.35, false);
+    scanAction = next;
+  }
+  mixer.timeScale = state.speed * scanRate;
+  state.gait = key;
+}
+
+function applyGait(key) {
+  state.gait = key;
+  if (state.horse === 'scanned') applyScannedGait(key);
+  else sculpt.setGait(key);
+}
+
+new GLTFLoader().loadAsync('assets/bay-horse.glb').then((gltf) => {
+  const model = gltf.scene;
+  model.rotation.y = Math.PI / 2; // model faces +Z; the world scrolls along +X
+  model.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+  scene.add(model);
+  scanned = model;
+  mixer = new THREE.AnimationMixer(model);
+
+  clipFor = {
+    walk: clipNamed(gltf.animations, /walk/i),
+    trot: clipNamed(gltf.animations, /trot/i),
+    gallop: clipNamed(gltf.animations, /gallop/i),
+  };
+  clipFor.tolt = clipFor.walk; // four-beat, no suspension: walk cycle at tolt cadence
+
+  model.traverse((o) => {
+    if (o.isBone && /hoof|foot|toe|fetlock|coronet/i.test(o.name)) scanHoofBones.push(o);
+  });
+
+  applyScannedGait(state.gait);
+  document.getElementById('loading').hidden = true;
+}).catch((err) => {
+  console.error(err);
+  const el = document.getElementById('loading');
+  el.textContent = 'Could not load the horse model; staying on the procedural sculpt.';
+  setTimeout(() => { el.hidden = true; }, 2500);
+  state.horse = 'sculpt';
+  sculpt.root.visible = true;
+});
+
+function activeHoofBones() {
+  return state.horse === 'scanned' ? scanHoofBones : sculpt.hoofBones;
+}
+function activeT0() {
+  return state.horse === 'scanned' ? 0.5 : sculpt.T0;
+}
 
 let groundSpeed = 8; // m/s, auto-measured from stance-phase hoof motion
 const hoofState = [];
 const tmpVec = new THREE.Vector3();
 
-function updateHoofEffects(dt) {
+function updateHoofEffects(dt, bones) {
+  if (!bones.length) return;
   let stanceSum = 0, stanceN = 0;
 
-  horse.hoofBones.forEach((bone, i) => {
+  bones.forEach((bone, i) => {
     bone.getWorldPosition(tmpVec);
     const st = hoofState[i];
     if (!st) {
@@ -350,6 +406,33 @@ function updateHoofEffects(dt) {
     groundSpeed += (stanceSum / stanceN - groundSpeed) * Math.min(1, dt * 3);
   }
 }
+
+/* ==================================================================== */
+/*  Post-processing: SSAO -> bloom -> tone map -> FXAA                  */
+/* ==================================================================== */
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+
+const ssao = new SSAOPass(scene, camera);
+ssao.kernelRadius = 0.35;
+ssao.minDistance = 0.0008;
+ssao.maxDistance = 0.12;
+composer.addPass(ssao);
+
+const bloom = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight), 0.12, 0.5, 0.85
+);
+composer.addPass(bloom);
+
+composer.addPass(new OutputPass());
+
+const fxaa = new ShaderPass(FXAAShader);
+fxaa.material.uniforms.resolution.value.set(
+  1 / (window.innerWidth * renderer.getPixelRatio()),
+  1 / (window.innerHeight * renderer.getPixelRatio())
+);
+composer.addPass(fxaa);
 
 /* ==================================================================== */
 /*  Camera controls (minimal orbit)                                     */
@@ -431,13 +514,14 @@ menuOpenBtn.addEventListener('click', () => {
   menuOpenBtn.hidden = true;
 });
 
-// gait segmented buttons
 const gaitSeg = $('gaitSeg');
+const normGait = (s) =>
+  String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
 gaitSeg.addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-gait]');
   if (!btn) return;
-  state.gait = btn.dataset.gait;
-  horse.setGait(state.gait);
+  applyGait(normGait(btn.dataset.gait));
   for (const b of gaitSeg.querySelectorAll('button')) {
     b.classList.toggle('on', b === btn);
   }
@@ -448,10 +532,12 @@ const speedInput = $('speed');
 const speedVal = $('speedVal');
 const orbitBtn = $('orbitBtn');
 const dustBtn = $('dustBtn');
+const aoBtn = $('aoBtn');
 const resetBtn = $('resetBtn');
 const coatSelect = $('coat');
 const lightSelect = $('light');
 const furInput = $('fur');
+const horseSelect = $('horse');
 
 function setPaused(p) {
   state.paused = p;
@@ -463,6 +549,7 @@ playBtn.addEventListener('click', () => setPaused(!state.paused));
 speedInput.addEventListener('input', () => {
   state.speed = parseFloat(speedInput.value);
   speedVal.textContent = state.speed.toFixed(1) + '×';
+  if (mixer) mixer.timeScale = state.speed * scanRate;
 });
 
 orbitBtn.addEventListener('click', () => {
@@ -475,16 +562,32 @@ dustBtn.addEventListener('click', () => {
   dustBtn.classList.toggle('on', state.dust);
 });
 
+aoBtn.addEventListener('click', () => {
+  ssao.enabled = !ssao.enabled;
+  aoBtn.classList.toggle('on', ssao.enabled);
+});
+
 resetBtn.addEventListener('click', () => {
   Object.assign(ctrl, CAM_HOME);
   ctrl.target.set(0, 1.1, 0);
   updateCamera();
 });
 
-coatSelect.addEventListener('change', () => horse.setCoat(coatSelect.value));
-lightSelect.addEventListener('change', () => applyLight(lightSelect.value));
+coatSelect.addEventListener('change', () => sculpt.setCoat(coatSelect.value));
+lightSelect.addEventListener('change', () => applyPreset(lightSelect.value));
 furInput.addEventListener('input', () => {
-  horse.mesh.material.bumpScale = parseFloat(furInput.value);
+  sculpt.mesh.material.bumpScale = parseFloat(furInput.value);
+});
+
+horseSelect.addEventListener('change', () => {
+  state.horse = horseSelect.value;
+  const isScan = state.horse === 'scanned' && !!scanned;
+  sculpt.root.visible = !isScan;
+  if (scanned) scanned.visible = isScan;
+  hoofState.length = 0;
+  groundSpeed = 8;
+  if (isScan) applyScannedGait(state.gait);
+  else sculpt.setGait(state.gait);
 });
 
 window.addEventListener('keydown', (e) => {
@@ -498,11 +601,20 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  fxaa.material.uniforms.resolution.value.set(
+    1 / (window.innerWidth * renderer.getPixelRatio()),
+    1 / (window.innerHeight * renderer.getPixelRatio())
+  );
 });
 
 /* ==================================================================== */
 /*  Main loop                                                           */
 /* ==================================================================== */
+
+applyPreset('golden');
+sculpt.setGait(state.gait);
+updateCamera();
 
 const clock = new THREE.Clock();
 let phase = 0;
@@ -511,37 +623,50 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
 
   if (!state.paused) {
-    phase = frac(phase + (dt * state.speed) / horse.T0);
-    horse.update(phase);
-    updateHoofEffects(dt);
+    if (state.horse === 'scanned' && mixer) {
+      mixer.update(dt);
+    } else {
+      phase = frac(phase + (dt * state.speed) / sculpt.T0);
+      sculpt.update(phase);
+    }
+    updateHoofEffects(dt, activeHoofBones());
 
     // ground & scenery stream backwards at the measured hoof speed,
     // so planted hooves never slide
-    groundTex.offset.x += (groundSpeed * dt) / 4; // one texture tile = 4 m
-    for (const obj of scenery) {
-      obj.position.x -= groundSpeed * dt;
-      if (obj.position.x < -45) obj.position.x += 90;
-    }
-
+    groundTexOffset(dt);
     updateDust(dt);
   }
 
   if (ctrl.auto && !ctrl.dragging) ctrl.theta += 0.08 * dt;
   updateCamera();
-  renderer.render(scene, camera);
+  composer.render();
 });
 
-updateCamera();
+// one texture tile = 4 m
+function groundTexOffset(dt) {
+  dirtDiff.offset.x += (groundSpeed * dt) / 4;
+  dirtNor.offset.x = dirtDiff.offset.x;
+  dirtRough.offset.x = dirtDiff.offset.x;
+  for (const obj of scenery) {
+    obj.position.x -= groundSpeed * dt;
+    if (obj.position.x < -45) obj.position.x += 90;
+  }
+}
 
 // small debug hook (used for tuning/verification)
 window.__gallop = {
   ctrl,
   state,
-  horse,
+  sculpt,
+  applyPreset,
+  get scene() { return scene; },
+  get scanned() { return scanned; },
+  get mixer() { return mixer; },
+  get hoofBones() { return scanHoofBones; },
   setPhase(p) {
     phase = p;
-    horse.update(phase);
-    horse.mesh.updateMatrixWorld(true);
+    sculpt.update(phase);
+    sculpt.mesh.updateMatrixWorld(true);
   },
   get groundSpeed() { return groundSpeed; },
 };
