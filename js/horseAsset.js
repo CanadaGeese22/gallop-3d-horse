@@ -439,8 +439,8 @@ const GROUND_Y = 0.24; // fetlock height when the hoof is planted
 /* -------------------------------------------------------------------- */
 
 export function buildHorse() {
-  const builder = makeBuilder(20);
-  const D = 4; // subdivision factor: ~10k triangles overall
+  const builder = makeBuilder(52);
+  const D = 8; // subdivision factor: ~50k triangles overall
   builder.loft(subdivide(bodyStations(), D));
   builder.loft(subdivide(neckHeadStations(), D));
   builder.loft(subdivide(maneStations(), D));
