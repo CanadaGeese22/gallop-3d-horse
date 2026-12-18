@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gallop — 3D Horse</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #f3d9ae; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    #scene { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    #scene:active { cursor: grabbing; }
+
+    /* ---------- menu ---------- */
+    #menu {
+      position: fixed; top: 16px; left: 16px; width: 236px;
+      max-height: calc(100vh - 32px); overflow-y: auto; overflow-x: hidden;
+      padding: 14px 16px 16px; border-radius: 16px;
+      background: rgba(46, 30, 14, 0.62);
+      border: 1px solid rgba(255, 235, 200, 0.25);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 10px 32px rgba(60, 35, 10, 0.3);
+      color: #ffe9c9;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    #menu:not(.open) { transform: translateX(-120%); opacity: 0; pointer-events: none; }
+    #menu .mhead { display: flex; align-items: center; justify-content: space-between; }
+    #menu h1 {
+      margin: 0; font-size: 20px; letter-spacing: 0.3em; font-weight: 800; color: #ffe9c9;
+    }
+    #menu h2 {
+      margin: 16px 0 6px; font-size: 10px; letter-spacing: 0.14em;
+      text-transform: uppercase; opacity: 0.65; font-weight: 700;
+    }
+    #menu .sub { margin: 2px 0 0; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.6; }
+    #menu button, #menu select {
+      font: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.02em;
+      color: #ffe9c9; background: rgba(255, 233, 201, 0.12);
+      border: 1px solid rgba(255, 233, 201, 0.28); border-radius: 9px;
+      padding: 6px 9px; cursor: pointer;
+    }
+    #menu button:hover { background: rgba(255, 233, 201, 0.24); }
+    #menu button.on { background: rgba(255, 214, 140, 0.34); border-color: rgba(255, 214, 140, 0.65); }
+    #menu select { width: 100%; }
+    #menu select option { color: #2e1e0e; background: #f3d9ae; }
+    #menuToggle { width: 30px; height: 30px; padding: 0; }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .seg button { padding: 6px 4px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .row input[type="range"] { flex: 1; accent-color: #ffd68c; cursor: pointer; }
+    .row .val { min-width: 36px; text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; }
+    .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+    .credit { margin-top: 14px; font-size: 9px; line-height: 1.4; opacity: 0.5; }
+
+    #menuOpen {
+      position: fixed; top: 16px; left: 16px; width: 40px; height: 40px;
+      font-size: 17px; color: #ffe9c9; border-radius: 12px;
+      background: rgba(46, 30, 14, 0.62);
+      border: 1px solid rgba(255, 235, 200, 0.25);
+      backdrop-filter: blur(12px); cursor: pointer;
+    }
+
+    #hint {
+      position: fixed; top: 26px; right: 26px; font-size: 12px; letter-spacing: 0.04em;
+      color: #6d4f2c; opacity: 0.85; pointer-events: none; user-select: none;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    #nogl {
+      position: fixed; inset: 0; display: grid; place-items: center;
+      color: #5a3c1e; font-size: 16px; text-align: center; padding: 20px;
+    }
+    #nogl[hidden] { display: none; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "./js/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <aside id="menu" class="open">
+    <div class="mhead">
+      <div>
+        <h1>GALLOP</h1>
+        <p class="sub">sculpted &amp; rigged in code</p>
+      </div>
+      <button id="menuToggle" title="Collapse menu">✕</button>
+    </div>
+
+    <h2>Gait</h2>
+    <div class="seg" id="gaitSeg">
+      <button data-gait="Walk">Walk</button>
+      <button data-gait="Trot">Trot</button>
+      <button data-gait="Tölt">Tölt</button>
+      <button data-gait="Gallop" class="on">Gallop</button>
+    </div>
+
+    <h2>Speed</h2>
+    <div class="row">
+      <input id="speed" type="range" min="0.4" max="2.2" step="0.05" value="1">
+      <span class="val" id="speedVal">1.0×</span>
+    </div>
+
+    <h2>Coat</h2>
+    <select id="coat">
+      <option value="bay" selected>Bay</option>
+      <option value="black">Black</option>
+      <option value="chestnut">Chestnut</option>
+      <option value="dapple">Dapple grey</option>
+      <option value="palomino">Palomino</option>
+    </select>
+
+    <h2>Light</h2>
+    <select id="light">
+      <option value="golden" selected>Golden hour</option>
+      <option value="noon">Midday</option>
+      <option value="dusk">Dusk</option>
+    </select>
+
+    <h2>Fur relief</h2>
+    <div class="row">
+      <input id="fur" type="range" min="0" max="1.5" step="0.05" value="0.7">
+    </div>
+
+    <h2>View</h2>
+    <div class="toggles">
+      <button id="playBtn">⏸ Pause</button>
+      <button id="orbitBtn" class="on">Auto-orbit</button>
+      <button id="dustBtn" class="on">Dust</button>
+      <button id="resetBtn">Reset view</button>
+    </div>
+
+    <p class="credit">Horse sculpted, rigged &amp; animated procedurally — no external assets. three.js r160.</p>
+  </aside>
+  <button id="menuOpen" hidden title="Open menu">☰</button>
+
+  <div id="hint">drag to orbit &nbsp;·&nbsp; scroll to zoom &nbsp;·&nbsp; space to pause</div>
+
+  <div id="nogl" hidden>Sorry — this demo needs WebGL, which your browser could not provide.</div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
