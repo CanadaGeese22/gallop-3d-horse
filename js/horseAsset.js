@@ -209,58 +209,64 @@ function bodyStations() {
     p, w, h, b, c: c || bodyColor(p[1]),
     role: c ? 3 : 0, t: clamp((p[1] - 0.85) / 0.65, 0, 1),
   });
-  st([0.78, 1.12], 0.20, 0.30, B('spine1'));            // chest front
-  st([0.62, 1.28], 0.30, 0.40, B('spine1'));
-  st([0.40, 1.38], 0.34, 0.40, BB('spine1', 0.6, 'spine2', 0.4));
-  st([0.15, 1.42], 0.36, 0.38, BB('spine1', 0.2, 'spine2', 0.8));
-  st([-0.10, 1.42], 0.35, 0.36, B('spine2'));
-  st([-0.35, 1.40], 0.30, 0.33, BB('spine2', 0.6, 'spine3', 0.4));
-  st([-0.60, 1.42], 0.31, 0.33, B('spine3'));
-  st([-0.80, 1.40], 0.26, 0.30, B('spine3'));
-  st([-0.92, 1.34], 0.15, 0.19, B('spine3'));           // rump cap
+  // anatomical top line / belly line: deep girth behind the elbow, tuck-up
+  // rising behind it, withers peak, flat back, point of hip and buttock
+  st([0.85, 1.15], 0.26, 0.20, B('spine1'));             // point of chest
+  st([0.62, 1.175], 0.30, 0.325, B('spine1'));           // shoulder / triceps
+  st([0.35, 1.165], 0.33, 0.385, BB('spine1', 0.6, 'spine2', 0.4)); // girth, deepest
+  st([0.10, 1.225], 0.34, 0.305, BB('spine1', 0.2, 'spine2', 0.8)); // barrel
+  st([-0.15, 1.27], 0.30, 0.25, B('spine2'));            // loin
+  st([-0.45, 1.30], 0.31, 0.25, BB('spine2', 0.6, 'spine3', 0.4));  // hip
+  st([-0.72, 1.30], 0.28, 0.20, B('spine3'));            // gluteal / point of buttock
+  st([-0.92, 1.285], 0.20, 0.135, B('spine3'));          // tail root cap
   return s;
 }
 
 function neckHeadStations() {
-  // one continuous loft from chest through neck to muzzle — no seam at the poll
+  // one continuous loft: chest -> arched neck -> poll -> skull -> cheek ->
+  // nasal bridge -> nostril -> lip; plus a separate jaw mass
   const s = [];
   const st = (p, w, h, b, c) => s.push({
     p, w, h, b, c: c || bodyColor(p[1]),
     role: c ? 3 : 0, t: clamp((p[1] - 0.85) / 0.65, 0, 1),
   });
-  st([0.55, 1.35], 0.24, 0.34, BB('spine1', 0.7, 'neck1', 0.3)); // buried in chest
-  st([0.70, 1.55], 0.22, 0.30, B('neck1'));
-  st([0.85, 1.75], 0.18, 0.24, BB('neck1', 0.6, 'neck2', 0.4));
-  st([1.00, 1.92], 0.14, 0.18, B('neck2'));
-  st([1.12, 2.02], 0.11, 0.13, BB('neck2', 0.6, 'head', 0.4));
-  st([1.22, 1.99], 0.115, 0.135, B('head'));              // skull / cheek
-  st([1.32, 1.95], 0.100, 0.120, B('head'));
-  st([1.43, 1.89], 0.082, 0.098, B('head'), COL.muzzle.clone());
-  st([1.54, 1.83], 0.062, 0.072, B('head'), COL.muzzle.clone());
+  st([0.58, 1.30], 0.26, 0.34, BB('spine1', 0.7, 'neck1', 0.3)); // buried in chest
+  st([0.70, 1.48], 0.22, 0.30, B('neck1'));
+  st([0.82, 1.66], 0.18, 0.26, BB('neck1', 0.6, 'neck2', 0.4));
+  st([0.94, 1.82], 0.14, 0.20, B('neck2'));
+  st([1.06, 1.94], 0.11, 0.14, BB('neck2', 0.6, 'head', 0.4));   // poll
+  st([1.14, 1.94], 0.12, 0.15, B('head'));                       // skull / forehead
+  st([1.26, 1.88], 0.115, 0.14, B('head'));                      // cheek
+  st([1.40, 1.79], 0.085, 0.10, B('head'));                      // nasal bridge
+  st([1.52, 1.71], 0.075, 0.085, B('head'), COL.muzzle.clone()); // nostril flare
+  st([1.56, 1.66], 0.060, 0.060, B('head'), COL.muzzle.clone()); // lip / chin
   // jaw, overlapped deep into the skull
-  st([1.10, 1.92], 0.10, 0.08, B('head'));
-  st([1.30, 1.89], 0.06, 0.05, B('head'));
+  st([1.10, 1.86], 0.09, 0.07, B('head'));
+  st([1.30, 1.80], 0.07, 0.06, B('head'));
+  st([1.46, 1.70], 0.05, 0.045, B('head'));
   return s;
 }
 
 function maneStations() {
   const s = [];
   const st = (p, w, h, b) => s.push({ p, w, h, b, c: COL.mane.clone(), role: 2 });
-  st([0.50, 1.66], 0.030, 0.08, BB('spine1', 0.5, 'neck1', 0.5));
-  st([0.66, 1.84], 0.032, 0.09, B('neck1'));
-  st([0.82, 1.99], 0.030, 0.08, BB('neck1', 0.4, 'neck2', 0.6));
-  st([0.96, 2.10], 0.026, 0.07, B('neck2'));
-  st([1.08, 2.14], 0.022, 0.05, BB('neck2', 0.3, 'head', 0.7)); // forelock
+  // crest ridge sitting ON the neck loft surface: each point is the neck
+  // station centre offset along the local surface normal (crest faces up-back)
+  st([0.42, 1.52], 0.030, 0.08, BB('spine1', 0.5, 'neck1', 0.5));
+  st([0.45, 1.65], 0.034, 0.09, B('neck1'));
+  st([0.61, 1.81], 0.032, 0.08, BB('neck1', 0.4, 'neck2', 0.6));
+  st([0.79, 1.95], 0.026, 0.07, B('neck2'));
+  st([0.99, 2.06], 0.022, 0.05, BB('neck2', 0.3, 'head', 0.7)); // forelock
   return s;
 }
 
 function tailStations() {
   const s = [];
   const st = (p, w, h, b) => s.push({ p, w, h, b, c: COL.mane.clone(), role: 2 });
-  st([-0.90, 1.36], 0.070, 0.080, B('tail1'));
-  st([-1.02, 1.18], 0.060, 0.070, BB('tail1', 0.5, 'tail2', 0.5));
-  st([-1.10, 0.98], 0.045, 0.055, B('tail2'));
-  st([-1.14, 0.80], 0.022, 0.030, B('tail2'));
+  st([-0.90, 1.30], 0.070, 0.080, B('tail1'));
+  st([-1.02, 1.12], 0.060, 0.070, BB('tail1', 0.5, 'tail2', 0.5));
+  st([-1.10, 0.93], 0.045, 0.055, B('tail2'));
+  st([-1.14, 0.76], 0.022, 0.030, B('tail2'));
   return s;
 }
 
@@ -268,9 +274,9 @@ function tailStations() {
 function tailStrandStations(zOff, len) {
   const s = [];
   const st = (p, w, h, b) => s.push({ p, z: zOff, w, h, b, c: COL.mane.clone(), role: 2 });
-  st([-0.88, 1.34], 0.028, 0.032, B('tail1'));
-  st([-0.98, 1.34 - 0.34 * len], 0.022, 0.026, BB('tail1', 0.4, 'tail2', 0.6));
-  st([-1.06, 1.34 - 0.62 * len], 0.012, 0.014, B('tail2'));
+  st([-0.88, 1.28], 0.028, 0.032, B('tail1'));
+  st([-0.98, 1.28 - 0.34 * len], 0.022, 0.026, BB('tail1', 0.4, 'tail2', 0.6));
+  st([-1.06, 1.28 - 0.62 * len], 0.012, 0.014, B('tail2'));
   return s;
 }
 
@@ -281,13 +287,16 @@ function foreLegStations(side) {
     p, z, w, h, b, c: legColorBlend(p[1]).clone(),
     role: 1, t: 1 - smooth(0.46, 0.62, p[1]),
   });
-  st([0.50, 1.20], 0.130, 0.150, B('shoF' + side));
-  st([0.50, 0.95], 0.090, 0.100, B('shoF' + side));
-  st([0.51, 0.72], 0.068, 0.078, BB('shoF' + side, 0.5, 'kneeF' + side, 0.5));
-  st([0.515, 0.58], 0.058, 0.062, B('kneeF' + side));
-  st([0.52, 0.40], 0.044, 0.048, BB('kneeF' + side, 0.5, 'footF' + side, 0.5));
-  st([0.52, 0.26], 0.048, 0.052, B('footF' + side));
-  st([0.52, 0.07], 0.060, 0.062, B('footF' + side));       // hoof block
+  // shoulder -> forearm mass -> knee -> cannon -> fetlock -> pastern -> hoof
+  // weights split sharply at the joint line so folds crease instead of stretch
+  st([0.58, 1.30], 0.150, 0.180, B('shoF' + side));
+  st([0.57, 1.05], 0.105, 0.115, B('shoF' + side));
+  st([0.56, 0.85], 0.092, 0.098, B('shoF' + side));
+  st([0.55, 0.62], 0.078, 0.080, B('kneeF' + side));
+  st([0.545, 0.45], 0.052, 0.055, BB('kneeF' + side, 0.6, 'footF' + side, 0.4));
+  st([0.54, 0.24], 0.050, 0.052, B('footF' + side));
+  st([0.535, 0.14], 0.055, 0.058, B('footF' + side));   // pastern slope
+  st([0.53, 0.05], 0.075, 0.075, B('footF' + side));    // hoof, flared wall
   return s;
 }
 
@@ -298,13 +307,15 @@ function hindLegStations(side) {
     p, z, w, h, b, c: legColorBlend(p[1]).clone(),
     role: 1, t: 1 - smooth(0.46, 0.62, p[1]),
   });
-  st([-0.60, 1.25], 0.160, 0.180, B('hipH' + side));
-  st([-0.55, 0.95], 0.110, 0.120, B('hipH' + side));
-  st([-0.60, 0.72], 0.070, 0.080, BB('hipH' + side, 0.5, 'hockH' + side, 0.5));
-  st([-0.675, 0.52], 0.055, 0.060, B('hockH' + side));
-  st([-0.67, 0.36], 0.040, 0.045, BB('hockH' + side, 0.5, 'footH' + side, 0.5));
-  st([-0.665, 0.24], 0.045, 0.050, B('footH' + side));
-  st([-0.665, 0.06], 0.056, 0.058, B('footH' + side));
+  // thigh mass -> stifle -> gaskin -> hock -> cannon -> fetlock -> hoof
+  st([-0.52, 1.32], 0.180, 0.200, B('hipH' + side));
+  st([-0.48, 1.05], 0.135, 0.150, B('hipH' + side));    // quadriceps mass
+  st([-0.46, 0.88], 0.090, 0.100, BB('hipH' + side, 0.7, 'hockH' + side, 0.3));
+  st([-0.60, 0.65], 0.088, 0.098, BB('hipH' + side, 0.3, 'hockH' + side, 0.7));
+  st([-0.72, 0.45], 0.070, 0.074, B('hockH' + side));   // hock
+  st([-0.71, 0.32], 0.050, 0.054, BB('hockH' + side, 0.6, 'footH' + side, 0.4));
+  st([-0.70, 0.22], 0.048, 0.050, B('footH' + side));
+  st([-0.70, 0.05], 0.072, 0.072, B('footH' + side));   // hoof, flared wall
   return s;
 }
 
@@ -319,25 +330,25 @@ function legColorBlend(y) {
 /* -------------------------------------------------------------------- */
 
 const REST = {
-  root:   [0, 1.10, 0],
-  spine1: [0.30, 1.30, 0],
-  spine2: [-0.10, 1.35, 0],
-  spine3: [-0.55, 1.38, 0],
-  neck1:  [0.68, 1.55, 0],
-  neck2:  [0.92, 1.80, 0],
-  head:   [1.14, 2.00, 0],
-  tail1:  [-0.95, 1.32, 0],
-  tail2:  [-1.08, 1.05, 0],
+  root:   [0, 1.15, 0],
+  spine1: [0.35, 1.30, 0],
+  spine2: [-0.10, 1.32, 0],
+  spine3: [-0.50, 1.36, 0],
+  neck1:  [0.72, 1.52, 0],
+  neck2:  [0.92, 1.78, 0],
+  head:   [1.10, 1.96, 0],
+  tail1:  [-0.95, 1.30, 0],
+  tail2:  [-1.08, 1.02, 0],
 };
 for (const s of ['_L', '_R']) {
   const z = s === '_L' ? 0.17 : -0.17;
   const zh = s === '_L' ? 0.18 : -0.18;
-  REST['shoF' + s]  = [0.50, 1.15, z];
-  REST['kneeF' + s] = [0.515, 0.58, z];
-  REST['footF' + s] = [0.52, 0.26, z];
-  REST['hipH' + s]  = [-0.60, 1.20, zh];
-  REST['hockH' + s] = [-0.675, 0.52, zh];
-  REST['footH' + s] = [-0.665, 0.24, zh];
+  REST['shoF' + s]  = [0.58, 1.28, z];
+  REST['kneeF' + s] = [0.55, 0.62, z];
+  REST['footF' + s] = [0.54, 0.24, z];
+  REST['hipH' + s]  = [-0.52, 1.28, zh];
+  REST['hockH' + s] = [-0.72, 0.45, zh];
+  REST['footH' + s] = [-0.70, 0.24, zh];
 }
 const PARENT = {
   root: null,
@@ -360,10 +371,10 @@ const GAITS = {
     // pair follows ~0.7 of the cycle later (0.70/0.76), one flight window
     T0: 0.30, bob: 0.16, roll: 0.02, windows: [[0.40, 0.72]],
     legs: [
-      { pair: 0, side: '_L', phase: 0.70, d: 0.30, reach: 0.34, lift: 0.55, ease: 1.10, bend: 1 },
-      { pair: 0, side: '_R', phase: 0.76, d: 0.30, reach: 0.34, lift: 0.55, ease: 1.10, bend: 1 },
-      { pair: 1, side: '_L', phase: 0.00, d: 0.35, reach: 0.34, lift: 0.55, ease: 0.60, bend: -1 },
-      { pair: 1, side: '_R', phase: 0.06, d: 0.35, reach: 0.34, lift: 0.55, ease: 0.60, bend: -1 },
+      { pair: 0, side: '_L', phase: 0.70, d: 0.30, reach: 0.26, lift: 0.55, ease: 1.10, bend: 1 },
+      { pair: 0, side: '_R', phase: 0.76, d: 0.30, reach: 0.26, lift: 0.55, ease: 1.10, bend: 1 },
+      { pair: 1, side: '_L', phase: 0.00, d: 0.35, reach: 0.26, lift: 0.55, ease: 0.60, bend: -1 },
+      { pair: 1, side: '_R', phase: 0.06, d: 0.35, reach: 0.26, lift: 0.55, ease: 0.60, bend: -1 },
     ],
   },
   trot: {
@@ -379,10 +390,10 @@ const GAITS = {
   tolt: {
     T0: 0.55, bob: 0.015, roll: 0.025, windows: [],
     legs: [
-      { pair: 0, side: '_L', phase: 0.25, d: 0.50, reach: 0.30, lift: 0.22, ease: 0.8, bend: 1 },
-      { pair: 0, side: '_R', phase: 0.75, d: 0.50, reach: 0.30, lift: 0.22, ease: 0.8, bend: 1 },
-      { pair: 1, side: '_L', phase: 0.00, d: 0.50, reach: 0.32, lift: 0.22, ease: 0.8, bend: -1 },
-      { pair: 1, side: '_R', phase: 0.50, d: 0.50, reach: 0.32, lift: 0.22, ease: 0.8, bend: -1 },
+      { pair: 0, side: '_L', phase: 0.25, d: 0.50, reach: 0.26, lift: 0.22, ease: 0.8, bend: 1 },
+      { pair: 0, side: '_R', phase: 0.75, d: 0.50, reach: 0.26, lift: 0.22, ease: 0.8, bend: 1 },
+      { pair: 1, side: '_L', phase: 0.00, d: 0.50, reach: 0.26, lift: 0.22, ease: 0.8, bend: -1 },
+      { pair: 1, side: '_R', phase: 0.50, d: 0.50, reach: 0.26, lift: 0.22, ease: 0.8, bend: -1 },
     ],
   },
   walk: {
@@ -429,8 +440,8 @@ function makeCoatTexture() {
 }
 
 const LINK = {
-  0: { l1: 0.570, l2: 0.320 }, // foreleg: sho->knee->foot
-  1: { l1: 0.684, l2: 0.280 }, // hindleg: hip->hock->foot
+  0: { l1: 0.6607, l2: 0.3801 }, // foreleg: sho->knee->foot
+  1: { l1: 0.8537, l2: 0.2109 }, // hindleg: hip->hock->foot
 };
 const GROUND_Y = 0.24; // fetlock height when the hoof is planted
 
@@ -496,34 +507,19 @@ export function buildHorse() {
   skeleton.calculateInverses();
   mesh.bind(skeleton, new THREE.Matrix4());
 
-  // eyes, ears & mane spikes ride on the bones so they follow the animation
+  // eyes & ears ride on the head bone so they follow the animation
   const earMat = new THREE.MeshStandardMaterial({ color: 0x54351c, roughness: 0.7 });
-  const maneMat = new THREE.MeshStandardMaterial({ color: 0x201509, roughness: 0.85 });
   const eyeMat = new THREE.MeshStandardMaterial({ color: 0x120c08, roughness: 0.25 });
   for (const s of ['_L', '_R']) {
     const sign = s === '_L' ? 1 : -1;
     const ear = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.16, 6), earMat);
-    ear.position.set(-0.05, 0.10, 0.05 * sign); // base sunk into the skull
+    ear.position.set(-0.06, 0.10, 0.06 * sign); // base sunk into the skull
     ear.rotation.set(0.12 * sign, 0, -0.10);
     ear.castShadow = true;
     bones.head.add(ear);
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), eyeMat);
-    eye.position.set(0.09, 0.05, 0.085 * sign);
+    eye.position.set(0.02, 0.02, 0.085 * sign);
     bones.head.add(eye);
-  }
-  const spikeGeo = new THREE.ConeGeometry(0.030, 0.14, 5);
-  for (const [bone, x, y, rz] of [
-    ['neck1', -0.14, 0.15, -0.6],
-    ['neck1', -0.02, 0.29, -0.5],
-    ['neck1', 0.10, 0.41, -0.45],
-    ['neck2', 0.06, 0.26, -0.5],
-    ['neck2', 0.16, 0.32, -0.4],
-  ]) {
-    const sp = new THREE.Mesh(spikeGeo, maneMat);
-    sp.position.set(x, y, 0);
-    sp.rotation.z = rz;
-    sp.castShadow = true;
-    bones[bone].add(sp);
   }
 
   const root = new THREE.Group();
