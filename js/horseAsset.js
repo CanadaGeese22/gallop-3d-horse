@@ -158,6 +158,45 @@ function makeBuilder(ringSegs = 12) {
 }
 
 /* -------------------------------------------------------------------- */
+/*  Surface refinement: Catmull-Rom subdivision of the station tables    */
+/*  (denser + smoother than linear interpolation, same silhouette)       */
+/* -------------------------------------------------------------------- */
+
+function cr(a, b, c, d, t) {
+  const t2 = t * t, t3 = t2 * t;
+  return 0.5 * ((2 * b) + (-a + c) * t +
+    (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+}
+
+function subdivide(stations, factor) {
+  const val = (i, key) => {
+    const s = stations[clamp(i, 0, stations.length - 1)];
+    if (key === 'x' || key === 'y') return s.p[key === 'x' ? 0 : 1];
+    if (key === 'z') return s.z || 0;
+    return s[key];
+  };
+  const out = [];
+  for (let i = 0; i < stations.length - 1; i++) {
+    for (let k = 0; k < factor; k++) {
+      const t = k / factor;
+      const s = stations[i];
+      out.push({
+        p: [
+          cr(val(i - 1, 'x'), val(i, 'x'), val(i + 1, 'x'), val(i + 2, 'x'), t),
+          cr(val(i - 1, 'y'), val(i, 'y'), val(i + 1, 'y'), val(i + 2, 'y'), t),
+        ],
+        z: cr(val(i - 1, 'z'), val(i, 'z'), val(i + 1, 'z'), val(i + 2, 'z'), t),
+        w: Math.max(0.005, cr(val(i - 1, 'w'), val(i, 'w'), val(i + 1, 'w'), val(i + 2, 'w'), t)),
+        h: Math.max(0.005, cr(val(i - 1, 'h'), val(i, 'h'), val(i + 1, 'h'), val(i + 2, 'h'), t)),
+        b: s.b, c: s.c, role: s.role, t: s.t, dorsal: s.dorsal,
+      });
+    }
+  }
+  out.push(stations[stations.length - 1]);
+  return out;
+}
+
+/* -------------------------------------------------------------------- */
 /*  Rest-pose stations (metres, facing +X, hooves on y=0)               */
 /* -------------------------------------------------------------------- */
 
@@ -400,19 +439,20 @@ const GROUND_Y = 0.24; // fetlock height when the hoof is planted
 /* -------------------------------------------------------------------- */
 
 export function buildHorse() {
-  const builder = makeBuilder(12);
-  builder.loft(bodyStations());
-  builder.loft(neckHeadStations());
-  builder.loft(maneStations());
-  builder.loft(tailStations());
-  builder.loft(tailStrandStations(0.045, 1.0));
-  builder.loft(tailStrandStations(-0.045, 0.9));
-  builder.loft(tailStrandStations(0.02, 0.7));
-  builder.loft(tailStrandStations(-0.02, 0.8));
-  builder.loft(foreLegStations('_L'));
-  builder.loft(foreLegStations('_R'));
-  builder.loft(hindLegStations('_L'));
-  builder.loft(hindLegStations('_R'));
+  const builder = makeBuilder(20);
+  const D = 4; // subdivision factor: ~10k triangles overall
+  builder.loft(subdivide(bodyStations(), D));
+  builder.loft(subdivide(neckHeadStations(), D));
+  builder.loft(subdivide(maneStations(), D));
+  builder.loft(subdivide(tailStations(), D));
+  builder.loft(subdivide(tailStrandStations(0.045, 1.0), D));
+  builder.loft(subdivide(tailStrandStations(-0.045, 0.9), D));
+  builder.loft(subdivide(tailStrandStations(0.02, 0.7), D));
+  builder.loft(subdivide(tailStrandStations(-0.02, 0.8), D));
+  builder.loft(subdivide(foreLegStations('_L'), D));
+  builder.loft(subdivide(foreLegStations('_R'), D));
+  builder.loft(subdivide(hindLegStations('_L'), D));
+  builder.loft(subdivide(hindLegStations('_R'), D));
   const geo = builder.build();
 
   const coatTex = makeCoatTexture();
