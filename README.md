@@ -31,14 +31,19 @@ Then open http://localhost:8000
 
 Collapsible left drawer (✕ / ☰):
 
-- **Gait** — Walk / Trot / Tölt / Gallop (segmented buttons)
 - **Horse** — scanned model ↔ procedural sculpt
+- **Gait** — Walk / Trot / Tölt / Gallop (segmented buttons)
+- **Camera** — preset select (`#camPreset`): auto-orbit, side profile, front,
+  head close-up, ground level, bird's eye
+- **Field of view** — FOV slider (`#fov`), 25–70°
 - **Speed** — stride rate 0.4× – 2.2×
 - **Coat** — bay / black / chestnut / dapple grey / palomino (recolors the
   procedural horse live)
 - **Light** — golden hour / midday / neon night (wet-look ground)
 - **Fur relief** — coat bump-map strength
-- **View** — pause, auto-orbit, dust, AO, reset view
+- **View** — pause, auto-orbit, dust, AO, reset view, plus
+  **Save screenshot** (`#shotBtn`, downloads the current frame as a PNG) and
+  **Fullscreen** (`#fsBtn`, toggles browser fullscreen)
 - **drag** — orbit · **scroll / pinch** — zoom · **space** — pause
 
 ## How it works
@@ -58,24 +63,46 @@ Collapsible left drawer (✕ / ☰):
   auto-measured from stance-phase hoof bone positions (works for both horses).
   Dust sprites spawn at real touchdown/liftoff events read off the hooves.
 
+## Deploy
+
+This repo ships with a GitHub Pages workflow at `.github/workflows/pages.yml`.
+On every push to `main` it checks out the repository, uploads the repo root as
+the Pages artifact (the app is fully static — `index.html` + `js/` + `assets/`),
+and publishes it using the official actions
+(`actions/configure-pages` → `actions/upload-pages-artifact` →
+`actions/deploy-pages`), with `pages: write` / `id-token: write` permissions and
+a `pages` concurrency group so deploys never overlap.
+
+To turn it on: in the repository, open **Settings → Pages** and set **Source**
+to **GitHub Actions**. After that, every push to `main` auto-deploys the site;
+the published URL is shown in the workflow run and under Settings → Pages.
+
 ## Files
 
 ```
-index.html             page, UI, import map
-js/main.js             scene, presets, post-processing, menu, main loop
-js/horseAsset.js       procedural horse: sculpt, skeleton, skinning, gaits, IK
-js/three.module.min.js three.js r160 (local copy)
-js/addons/**           local copies of three.js example addons
-                       (loaders, postprocessing, shaders, math, utils)
-assets/bay-horse.glb   scanned "Bay Horse" model
-assets/hdris/*.hdr     Poly Haven HDR environments
-assets/ground/*        Poly Haven dirt textures
-start.sh               convenience server script
+index.html                  page, UI, import map
+js/main.js                  scene, presets, post-processing, menu, main loop
+js/horseAsset.js            procedural horse: sculpt, skeleton, skinning, gaits, IK
+js/three.module.min.js      three.js r160 (local copy)
+js/addons/**                local copies of three.js example addons
+                            (loaders, postprocessing, shaders, math, utils)
+assets/bay-horse.glb        scanned "Bay Horse" model
+assets/hdris/*.hdr          Poly Haven HDR environments
+assets/ground/*             Poly Haven dirt textures
+start.sh                    convenience server script
+.github/workflows/pages.yml GitHub Pages deploy workflow
+LICENSE                     MIT license
+.gitignore
 ```
 
-## Credits & licensing
+## Licenses
 
-- Horse model **"Bay Horse" by vinish.dev**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-  (https://vinish.dev/free-3d-models/)
-- HDRIs and ground textures from **Poly Haven**, **CC0**
-- Everything else (the procedural horse, gaits, textures, UI) is generated in code.
+- **Code** — MIT, see [LICENSE](LICENSE) (Copyright (c) 2026 CanadaGeese22).
+- **Horse model** — **"Bay Horse" by [vinish.dev](https://vinish.dev/free-3d-models/)**,
+  licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+  (`assets/bay-horse.glb`).
+- **HDRIs & ground textures** — [Poly Haven](https://polyhaven.com), **CC0**.
+- **three.js r160** — MIT, [threejs.org](https://threejs.org) (bundled locally
+  under `js/`).
+- Everything else (the procedural horse, gaits, textures, UI) is generated in
+  code and covered by the MIT license above.

@@ -38,9 +38,14 @@
       color: #ffe9c9; background: rgba(255, 233, 201, 0.12);
       border: 1px solid rgba(255, 233, 201, 0.28); border-radius: 9px;
       padding: 6px 9px; cursor: pointer;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
     }
     #menu button:hover { background: rgba(255, 233, 201, 0.24); }
+    #menu select:hover { background: rgba(255, 233, 201, 0.22); }
     #menu button.on { background: rgba(255, 214, 140, 0.34); border-color: rgba(255, 214, 140, 0.65); }
+    #menu button:focus-visible, #menu select:focus-visible, #menuOpen:focus-visible {
+      outline: 2px solid rgba(255, 214, 140, 0.7); outline-offset: 2px;
+    }
     #menu select { width: 100%; }
     #menu select option { color: #2e1e0e; background: #f3d9ae; }
     #menuToggle { width: 30px; height: 30px; padding: 0; }
@@ -82,6 +87,20 @@
       pointer-events: none;
     }
     #loading[hidden] { display: none; }
+
+    /* ---------- small screens ---------- */
+    @media (max-width: 640px) {
+      #menu {
+        width: auto; max-width: 78vw;
+        padding: 12px 12px 14px;
+      }
+      #menu h1 { font-size: 16px; letter-spacing: 0.22em; }
+      #menu h2 { margin: 12px 0 5px; font-size: 9px; }
+      #menu .sub { font-size: 9px; }
+      #menu button, #menu select { font-size: 11px; padding: 5px 8px; }
+      .row .val { font-size: 11px; min-width: 32px; }
+      #hint { display: none; }
+    }
   </style>
   <script type="importmap">
     {
@@ -119,6 +138,21 @@
       <button data-gait="Gallop" class="on">Gallop</button>
     </div>
 
+    <h2>Camera</h2>
+    <select id="camPreset">
+      <option value="orbit" selected>Auto-orbit</option>
+      <option value="side">Side profile</option>
+      <option value="front">Front</option>
+      <option value="close">Head close-up</option>
+      <option value="low">Ground level</option>
+      <option value="top">Bird's eye</option>
+    </select>
+
+    <h2>Field of view</h2>
+    <div class="row">
+      <input id="fov" type="range" min="25" max="70" step="1" value="42">
+    </div>
+
     <h2>Speed</h2>
     <div class="row">
       <input id="speed" type="range" min="0.4" max="2.2" step="0.05" value="1">
@@ -152,6 +186,8 @@
       <button id="orbitBtn" class="on">Auto-orbit</button>
       <button id="dustBtn" class="on">Dust</button>
       <button id="resetBtn">Reset view</button>
+      <button id="shotBtn" title="Save a PNG screenshot">📷 Save</button>
+      <button id="fsBtn" title="Toggle fullscreen">⛶ Full</button>
       <button id="aoBtn" class="on" title="Ambient occlusion">AO</button>
     </div>
 

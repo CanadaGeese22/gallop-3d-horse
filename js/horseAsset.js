@@ -317,12 +317,14 @@ const PARENT = {
 
 const GAITS = {
   gallop: {
-    T0: 0.30, bob: 0.16, roll: 0.02, windows: [[0.30, 0.70]],
+    // transverse gallop: hind pair lands first (phases 0.00/0.06), the fore
+    // pair follows ~0.7 of the cycle later (0.70/0.76), one flight window
+    T0: 0.30, bob: 0.16, roll: 0.02, windows: [[0.40, 0.72]],
     legs: [
-      { pair: 0, side: '_L', phase: 0.00, d: 0.30, reach: 0.34, lift: 0.55, ease: 1.10, bend: 1 },
-      { pair: 0, side: '_R', phase: 0.06, d: 0.30, reach: 0.34, lift: 0.55, ease: 1.10, bend: 1 },
-      { pair: 1, side: '_L', phase: 0.30, d: 0.35, reach: 0.34, lift: 0.55, ease: 0.60, bend: -1 },
-      { pair: 1, side: '_R', phase: 0.36, d: 0.35, reach: 0.34, lift: 0.55, ease: 0.60, bend: -1 },
+      { pair: 0, side: '_L', phase: 0.70, d: 0.30, reach: 0.34, lift: 0.55, ease: 1.10, bend: 1 },
+      { pair: 0, side: '_R', phase: 0.76, d: 0.30, reach: 0.34, lift: 0.55, ease: 1.10, bend: 1 },
+      { pair: 1, side: '_L', phase: 0.00, d: 0.35, reach: 0.34, lift: 0.55, ease: 0.60, bend: -1 },
+      { pair: 1, side: '_R', phase: 0.06, d: 0.35, reach: 0.34, lift: 0.55, ease: 0.60, bend: -1 },
     ],
   },
   trot: {

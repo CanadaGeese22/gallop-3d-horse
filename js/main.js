@@ -253,10 +253,10 @@ function spawnDust(x, z, count, kick) {
     d.vx = -(1.2 + Math.random() * 2.6) * kick;
     d.vy = 0.35 + Math.random() * 0.75;
     d.vz = (Math.random() - 0.5) * 1.0;
-    d.grow = 0.5 + Math.random() * 0.55;
-    d.size = 0.14 + Math.random() * 0.14;
+    d.grow = 0.4 + Math.random() * 0.45;
+    d.size = 0.10 + Math.random() * 0.10;
     d.sprite.scale.setScalar(d.size);
-    d.sprite.material.opacity = 0.55;
+    d.sprite.material.opacity = 0.42;
   }
 }
 
@@ -276,7 +276,7 @@ function updateDust(dt) {
     d.vy *= 1 - 1.6 * dt; // drag
     const s = d.size + d.grow * d.life;
     d.sprite.scale.set(s, s, 1);
-    d.sprite.material.opacity = 0.55 * (1 - k) * (1 - k);
+    d.sprite.material.opacity = 0.42 * (1 - k) * (1 - k);
   }
 }
 
@@ -555,6 +555,7 @@ speedInput.addEventListener('input', () => {
 orbitBtn.addEventListener('click', () => {
   ctrl.auto = !ctrl.auto;
   orbitBtn.classList.toggle('on', ctrl.auto);
+  if (ctrl.auto) camPreset.value = 'orbit';
 });
 
 dustBtn.addEventListener('click', () => {
@@ -577,6 +578,48 @@ coatSelect.addEventListener('change', () => sculpt.setCoat(coatSelect.value));
 lightSelect.addEventListener('change', () => applyPreset(lightSelect.value));
 furInput.addEventListener('input', () => {
   sculpt.mesh.material.bumpScale = parseFloat(furInput.value);
+});
+
+/* camera presets / FOV / screenshot / fullscreen */
+const camPreset = $('camPreset');
+const fovInput = $('fov');
+const shotBtn = $('shotBtn');
+const fsBtn = $('fsBtn');
+
+const CAM_PRESETS = {
+  orbit: null, // keep current framing, re-enable auto-orbit
+  side:  { theta: 0,           phi: 1.35, radius: 6.5, target: [0, 1.05, 0] },
+  front: { theta: Math.PI / 2, phi: 1.30, radius: 6.0, target: [0.4, 1.1, 0] },
+  close: { theta: 0.5,         phi: 1.35, radius: 2.6, target: [1.05, 1.75, 0] },
+  low:   { theta: 0.4,         phi: 1.50, radius: 5.0, target: [0, 0.8, 0] },
+  top:   { theta: 0.8,         phi: 0.45, radius: 8.0, target: [0, 1.0, 0] },
+};
+
+camPreset.addEventListener('change', () => {
+  const p = CAM_PRESETS[camPreset.value];
+  if (camPreset.value === 'orbit') {
+    ctrl.auto = true;
+  } else if (p) {
+    ctrl.auto = false;
+    ctrl.theta = p.theta;
+    ctrl.phi = p.phi;
+    ctrl.radius = p.radius;
+    ctrl.target.set(...p.target);
+  }
+  orbitBtn.classList.toggle('on', ctrl.auto);
+});
+
+fovInput.addEventListener('input', () => {
+  camera.fov = parseFloat(fovInput.value);
+  camera.updateProjectionMatrix();
+});
+
+let pendingShot = false;
+shotBtn.addEventListener('click', () => { pendingShot = true; });
+
+fsBtn.addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
 });
 
 horseSelect.addEventListener('change', () => {
@@ -640,6 +683,14 @@ renderer.setAnimationLoop(() => {
   if (ctrl.auto && !ctrl.dragging) ctrl.theta += 0.08 * dt;
   updateCamera();
   composer.render();
+
+  if (pendingShot) {
+    pendingShot = false;
+    const a = document.createElement('a');
+    a.download = 'gallop.png';
+    a.href = renderer.domElement.toDataURL('image/png');
+    a.click();
+  }
 });
 
 // one texture tile = 4 m
